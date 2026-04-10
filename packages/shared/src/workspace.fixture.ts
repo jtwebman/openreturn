@@ -1,0 +1,192 @@
+import type { WorkspaceModel } from "./workspace.ts";
+
+export const exampleWorkspaceModel: WorkspaceModel = {
+  metadata: {
+    workspaceId: "workspace_demo_2025",
+    schemaVersion: 1,
+    appVersion: "0.1.0",
+    createdAt: "2026-04-09T10:00:00.000Z",
+    updatedAt: "2026-04-09T10:00:00.000Z",
+    encryptionVersion: "none",
+    defaultTaxYear: 2025,
+    installedPackIds: ["federal_2025_core", "oregon_2025_core"],
+  },
+  people: [
+    {
+      personId: "person_primary",
+      legalName: "Example Taxpayer",
+      preferredName: "Example",
+      dateOfBirth: "1988-05-15",
+      ssnOrTinLast4: "1234",
+      email: "example@example.com",
+      phone: "555-0100",
+      addresses: [
+        {
+          lines: ["123 Example Street"],
+          city: "Beaverton",
+          state: "OR",
+          postalCode: "97005",
+          country: "US",
+        },
+      ],
+    },
+    {
+      personId: "person_child",
+      legalName: "Example Dependent",
+      dateOfBirth: "2018-08-20",
+      ssnOrTinLast4: "5678",
+      addresses: [
+        {
+          lines: ["123 Example Street"],
+          city: "Beaverton",
+          state: "OR",
+          postalCode: "97005",
+          country: "US",
+        },
+      ],
+    },
+  ],
+  relationships: [
+    {
+      relationshipId: "relationship_parent_child",
+      personAId: "person_primary",
+      personBId: "person_child",
+      relationshipType: "parent_of",
+      startDate: "2018-08-20",
+    },
+  ],
+  businesses: [
+    {
+      businessId: "business_side_project",
+      legalName: "Example Software LLC",
+      doingBusinessAs: "Example Software",
+      einLast4: "4321",
+      businessType: "llc",
+      addresses: [
+        {
+          lines: ["123 Example Street"],
+          city: "Beaverton",
+          state: "OR",
+          postalCode: "97005",
+          country: "US",
+        },
+      ],
+      contactMethods: [
+        {
+          kind: "website",
+          value: "https://example.com",
+        },
+      ],
+    },
+  ],
+  returns: [
+    {
+      returnId: "return_2025",
+      taxYear: 2025,
+      jurisdictions: ["federal", "or"],
+      filingStatus: "single",
+      residencyStatus: "full_year_resident",
+      supportStatus: "supported",
+      primaryPersonId: "person_primary",
+      dependentPersonIds: ["person_child"],
+      relatedBusinessIds: ["business_side_project"],
+      activePackIds: ["federal_2025_core", "oregon_2025_core"],
+    },
+  ],
+  documents: [
+    {
+      documentId: "document_w2_1",
+      returnId: "return_2025",
+      documentType: "w2",
+      sourceEntityId: "person_primary",
+      localFilePath: "documents/2025/w2-example.pdf",
+      sha256: "abc123",
+      pageCount: 2,
+      importedAt: "2026-04-09T10:01:00.000Z",
+      parseStatus: "parsed",
+    },
+  ],
+  facts: [
+    {
+      factId: "fact_wages",
+      returnId: "return_2025",
+      category: "income",
+      topic: "w2.box1_wages",
+      label: "W-2 box 1 wages",
+      valueType: "amount",
+      value: "146562",
+      normalizedValue: 146562,
+      status: "confirmed",
+      sourceStrategy: "extracted_then_user_confirmed",
+      confidence: 0.99,
+      relatedPersonId: "person_primary",
+      observations: ["observation_w2_1"],
+      derivedFromFactIds: [],
+      affects: [
+        {
+          jurisdiction: "federal",
+          form: "1040",
+          line: "1a",
+        },
+      ],
+      explanationKey: "income.w2.box1",
+      createdAt: "2026-04-09T10:02:00.000Z",
+      updatedAt: "2026-04-09T10:03:00.000Z",
+    },
+  ],
+  observations: [
+    {
+      observationId: "observation_w2_1",
+      factId: "fact_wages",
+      documentId: "document_w2_1",
+      kind: "document_extraction",
+      fieldPath: "w2.box1",
+      rawValue: "146562.28",
+      normalizedValue: 146562,
+      confidence: 0.99,
+      capturedAt: "2026-04-09T10:01:30.000Z",
+    },
+  ],
+  issues: [
+    {
+      issueId: "issue_review_interest",
+      returnId: "return_2025",
+      severity: "warning",
+      kind: "review_recommendation",
+      title: "Verify taxable interest inputs",
+      description: "Interest income should be confirmed before final calculation.",
+      blocking: false,
+      relatedFactIds: ["fact_wages"],
+      relatedDocumentIds: ["document_w2_1"],
+      suggestedAction: "Review imported income documents.",
+    },
+  ],
+  artifacts: [
+    {
+      artifactId: "artifact_draft_1040",
+      returnId: "return_2025",
+      artifactType: "filled_pdf",
+      localFilePath: "artifacts/2025/draft-1040.pdf",
+      generatedAt: "2026-04-09T10:04:00.000Z",
+      sourceFactIds: ["fact_wages"],
+    },
+  ],
+  installedPacks: [
+    {
+      packId: "federal_2025_core",
+      version: "0.1.0",
+      kind: "jurisdiction-pack",
+      trustLevel: "official",
+      supportedTaxYears: [2025],
+      supportedForms: ["1040", "1040_schedule_1", "1040_schedule_c", "1040_schedule_8812", "8995"],
+    },
+    {
+      packId: "oregon_2025_core",
+      version: "0.1.0",
+      kind: "jurisdiction-pack",
+      trustLevel: "official",
+      supportedTaxYears: [2025],
+      supportedForms: ["or-40", "or-a"],
+    },
+  ],
+};

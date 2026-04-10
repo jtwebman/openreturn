@@ -1,0 +1,29 @@
+{
+  "name": "open-return",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "format": "oxfmt --write .",
+    "format:test": "oxfmt --check .",
+    "lint": "oxlint --deny-warnings --node-plugin --promise-plugin . && node scripts/check-package-versions.mjs",
+    "test": "node --test \"packages/**/*.test.ts\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-reporter=spec --test-coverage-exclude=\"**/*.test.ts\" \"packages/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "validate:shared-fixture": "node packages/shared/src/validate-fixture.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.8.1",
+    "oxfmt": "0.44.0",
+    "oxlint": "1.59.0",
+    "typescript": "6.0.2"
+  },
+  "engines": {
+    "node": ">=24.14.1"
+  },
+  "packageManager": "npm@11.11.0"
+}

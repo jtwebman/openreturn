@@ -1,484 +1,421 @@
-# FixingTaxPrep - Practical Product Plan
+# OpenReturn - Open Source Product Plan
 
-## Vision
+## Mission
 
-Build affordable tax software that helps people do their own taxes by walking them through the process using deterministic tax math, AI document reading, and built-in checks.
+Build a free and open source tax preparation platform that helps people prepare their own returns without giving their private financial data to a tax prep company.
 
-The product is not "AI does your taxes by magic." The product is:
+The product does not act as a paid preparer. It provides:
 
-- code does the math
-- AI extracts, explains, and reviews
-- the user sees source documents, explanations, confidence, and how the return is built
-- the user stays in control and learns what is happening
-- unsupported situations are rejected early instead of handled badly
+- a local workspace for tax documents and tax data
+- deterministic tax calculation and PDF form filling
+- optional AI-assisted extraction, explanation, and guidance
+- clear provenance for every important value
+- exportable outputs the user can review, print, or file themselves
 
-The affordability thesis is simple: keep the supported return types narrow, automate the tedious review work, and avoid high support overhead.
+The user remains responsible for reviewing and filing their return.
 
-The learning thesis is just as important: the more users understand where their numbers come from, what counts as deductible, and which situations need attention, the more confidently they can file on their own and the more likely they are to legally save money they would otherwise miss.
+## Core Product Direction
 
-## What The Prototype Already Proved
+The project should be built as a local-first desktop application.
 
-The `/home/jt/projects/2025Taxes` project proved the core mechanics on a real return:
+### Primary Runtime
 
-- deterministic federal and Oregon calculations
-- PDF form filling for 1040, Schedule 1, Schedule C, 8812, 8995, OR-40, OR-A
-- bank statement parsing and categorization
-- AI-assisted audit against actual instructions
-- regression-style verification with 100+ checks
+Electron desktop app.
 
-The strongest evidence is not that AI can fill forms. It is that AI plus deterministic code can catch mistakes and surface missed issues that normal Q&A tax software misses.
+Reasons:
 
-## Product Thesis
+- sensitive tax data stays on the user's machine
+- we avoid building a hosted system for storing SSNs, income records, and tax documents
+- local file system and SQLite are straightforward for offline-first workflows
+- PDF generation and document management are easier in a desktop runtime
+- bring-your-own-AI-key is a natural fit for a power-user and open-source audience
 
-The right product is guided tax prep with built-in review.
+### Website Role
 
-The user uploads source documents like W-2s, 1099s, 1098s, and optional bank statements, then completes a short intake. We then:
+The website is for:
 
-- extract key tax facts from documents
-- walk the user through a draft return step by step
-- show where each important number came from
-- explain what the number means and why it matters
-- flag issues, missing items, and unsupported situations
-- let the user confirm or edit values before final output
+- project explanation
+- documentation
+- downloads
+- donation links
+- contributor onboarding
 
-This is a better wedge than either pure review or a black-box filing product. It is easier to trust because the user can see and verify the work, and it is easier to market because it helps people both complete and understand their taxes instead of feeling like they handed them off.
-
-## MVP Positioning
-
-Do not start with "tax software for everyone."
-
-Start with:
-
-> Upload your W-2s, 1099s, and other core tax documents, then get walked through a straightforward federal + Oregon return with built-in checks.
-
-The positioning should emphasize that most straightforward tax returns are more understandable than people think when the software walks users through the math, the source documents, and the reasoning clearly.
-
-### Supported In MVP
-
-- Federal Form 1040
-- Oregon resident return
-- MFJ and Single
-- W-2 income
-- 1099-INT
-- mortgage interest / property tax
-- Child Tax Credit
-- one simple Schedule C
-- standard deduction or straightforward itemized deduction cases
-- PDF output
-- AI review and deduction finder
-
-### Explicitly Not Supported At First
-
-- multi-state returns
-- partnerships, S-corps, C-corps
-- rental real estate
-- capital gains / brokerage imports
-- K-1s
-- foreign income / FBAR / FATCA
-- depreciation-heavy businesses
-- household employee payroll filing
-- trusts / estates
-- amended returns
-- audit representation
-- guaranteed e-file at launch
-
-This list is a feature, not a weakness. It is how the product stays cheap and reliable.
-
-## Core Differentiators
-
-### 1. Deterministic Math, Not AI Math
-
-Tax calculations come from code and tests, not model output.
-
-AI is used for:
-
-- OCR and extraction
-- categorization
-- issue spotting
-- explanation
-- audit against instructions
-
-### 2. Guided Prep, Not Just Review
-
-Most tax software focuses on questionnaires. We should focus on guided preparation from source documents:
-
-- "Here is what we extracted"
-- "Here is where it came from"
-- "Here is how this flows onto your return"
-- "Here is what this line means"
-- "Here is what to do next"
-- "Here is what looks wrong"
-- "Here is what might be missing"
-
-That is where the real value is. The product should make tax filing feel understandable rather than mysterious, and active rather than passive.
-
-### 3. Document and Bank Statement Intelligence
-
-Instead of asking users to remember deductions, the product can prompt:
-
-- "We found medical spending, but you are below the threshold"
-- "We found business-looking software charges after LLC formation"
-- "We found a household worker payment pattern that may require attention"
-
-These must be framed as suggestions for review, not guarantees. The product should help users learn what to look for so they can make better tax decisions over time.
-
-### 4. Trust Through Provenance
-
-Every important value should show:
-
-- source document
-- page reference
-- extracted value
-- confidence level
-- whether the user confirmed it
-- whether deterministic rules verified it
-
-Without this, AI tax software will not be trusted.
+The website should not be the primary place where users prepare returns.
 
 ## Product Principles
 
-### Narrow Scope Wins
+### 1. Local First
 
-Every unsupported edge case avoided is a support ticket avoided.
+User tax data, uploaded documents, extracted facts, and generated forms should live locally by default.
 
-### Confidence Over Fluency
+### 2. Bring Your Own AI Key
 
-The system must be comfortable saying:
+Users can connect their own model provider and API key for extraction, chat guidance, and document review.
 
-- "I am not sure"
-- "This situation is unsupported"
-- "You should review this with a CPA"
+The project should work without any hosted AI dependency controlled by us.
 
-### Teach While Preparing
+### 3. Deterministic Tax Logic
 
-The product should feel like a careful guide, not an overconfident chatbot. It should help users understand what they are filing, not just produce output.
+AI must not invent tax math.
 
-### Source-Backed Output
+Use code for:
 
-No important value should exist without traceability.
+- tax calculations
+- support boundary decisions
+- form mapping
+- PDF filling
+- validation checks
 
-### Understanding Creates Savings
+Use AI for:
 
-Users are more likely to legally save money when they understand what income, deductions, credits, and edge cases actually apply to them. The product should surface those opportunities clearly without overselling certainty.
+- document extraction
+- natural-language explanation
+- issue spotting
+- guided Q&A
+- form completion assistance under deterministic constraints
 
-## Recommended Initial Product
+### 4. Extensible By Contributors
 
-### Phase 1 Product: Guided Tax Prep With Built-In Review
+The architecture must make it easy to add:
 
-Ship a product that can:
+- new IRS forms
+- new state returns
+- new document extractors
+- new validation rules
+- new UI flows
+- new MCP tools
 
-- ingest W-2s, 1099-INTs, 1098s, and optional bank statements
-- extract structured facts
-- walk the user through a draft federal + Oregon return
-- explain the source and meaning of key values
-- let the user confirm and edit extracted data
-- run deterministic checks
-- audit against instructions
-- surface issues, suggestions, and next actions during preparation
+Contributors should also be able to keep packs private on their own machines, share them independently, or upstream them as pull requests.
 
-This can be sold before e-file exists because the user still gets a prepared draft return, explanations, and checks while staying in control of the filing process.
+### 5. No Central Storage Of Private Returns
 
-### Phase 2 Product: Stronger Prep Workflow + PDF Generation
+Do not make the project depend on a backend that stores return data.
 
-Once the guided prep flow is stable:
+If optional cloud features ever exist later, they must be additive and not required for core filing workflows.
 
-- improve intake and edit flow
-- strengthen explanations and education prompts
-- generate ready-to-print PDFs
-- expand supported forms within the narrow scope
+### 6. User Control And Transparency
 
-### Phase 3 Product: E-file
+Every important number should show:
 
-Only after the above is stable and support load is understood.
+- where it came from
+- whether it was extracted, entered, inferred, or computed
+- which forms and lines it affects
+- what the user should verify
 
-## Pricing Strategy
+## Recommended System Architecture
 
-The biggest cost risk is support, not model inference.
+## Starting Point
 
-Pricing should therefore be simple and aligned to complexity.
+Do not treat this as a greenfield rewrite of tax logic.
 
-### Recommended Pricing
+The implementation should start by extracting and adapting the proven work from `/home/jt/projects/2025Taxes`.
 
-| Product | Price | Notes |
-|---|---|---|
-| Guided Prep + Review | $0-$10 | Free or low-cost entry point; builds trust and lead flow |
-| Federal Prep | $15-$25 | Simple supported federal return with explanations and review |
-| State Add-On | +$10 | Oregon at launch |
-| Schedule C Add-On | +$15 | One simple sole proprietor business |
-| BYOK Option | $0 or discounted | Good for power users and open-source growth |
-| E-file Add-On | Later | Add only when operationally solid |
+That project already contains valuable reference implementations for:
 
-### Pricing Principles
+- deterministic tax calculations
+- PDF form filling
+- real return workflows
+- verification logic
+- fixtures and regression ideas
 
-- keep the landing page simple
-- avoid too many tiers
-- charge more for complexity, not for "better AI"
-- do not promise premium accuracy modes
-- do not underprice support-heavy scenarios
+The goal is to migrate that knowledge and code into a cleaner open source architecture, not to discard working logic and re-specify everything from zero.
 
-## Cost Model
+## Monorepo Shape
 
-### Real Cost Drivers
+Use a workspace structure that separates core logic from UI shells.
 
-- support volume
-- failed or ambiguous extractions
-- edge-case tax situations
-- payment processing
-- regulatory/compliance overhead
-- e-file partner cost
+Suggested packages:
 
-### Secondary Cost Drivers
+- `apps/desktop`: Electron app
+- `apps/web`: marketing/docs/download site
+- `packages/core-engine`: tax return model, deterministic engine, support checks
+- `packages/forms`: form definitions and PDF mappings
+- `packages/extractors`: document extraction adapters and normalization
+- `packages/storage`: local SQLite, file storage, encryption helpers
+- `packages/chat`: AI orchestration and prompt contracts
+- `packages/mcp-server`: MCP server exposing the local project workspace
+- `packages/shared`: common schemas, types, and utilities
 
-- OCR / LLM API usage
-- cloud hosting
-- encrypted sync
+## Core Data Model
 
-The key operational rule:
+The product should use a local household workspace, not just a single return file.
 
-> If a return type tends to produce support tickets, either charge more, tighten scope, or do not support it.
+The canonical structured store should include:
 
-## Go-To-Market
+- reusable people and household records
+- businesses and payer/payee records
+- return context
+- taxpayer and dependent entities
+- documents and file references
+- extracted and user-confirmed tax facts
+- deterministic derived values
+- issues, warnings, and support-boundary signals
+- output artifacts such as filled PDFs
 
-### Best Initial Wedge
+This lets the app reuse information across years instead of making the user re-enter identity and household details every season.
 
-Start with one narrow promise:
+This model should be shared across:
 
-> Upload your W-2s, 1099s, and core tax documents, then get walked through your return with explanations and built-in checks.
+- desktop UI
+- tax engine
+- PDF filler
+- AI guidance layer
+- MCP tools
 
-This is easier to explain and easier to trust than "AI does your taxes." It combines guided prep, explanation, and checks in one workflow.
+Do not block implementation on finalizing every table and field up front. Start from the working structures in `/home/jt/projects/2025Taxes`, then harden and normalize them as they move into shared packages and migration-controlled storage.
 
-### Likely Early Customers
+## Plugin / Pack Model
 
-- people using FreeTaxUSA or TurboTax who want a second opinion
-- Oregon households with W-2 income and kids
-- simple sole proprietors who hate questionnaire-based software
-- technical users who like BYOK and local-first privacy
+The system should support extension packs with clear boundaries.
 
-### Messaging
+Recommended pack types:
 
-Lead with:
+- `form-pack`: form metadata, supported lines, fill mappings, validation logic
+- `jurisdiction-pack`: state or federal rule registration
+- `extractor-pack`: source document parsing and field extraction
+- `explanation-pack`: user-facing explanation content for forms and lines
+- `workflow-pack`: interview steps and guided prep flows
 
-- "do your own taxes with help, not guesswork"
-- "upload your W-2s and 1099s and get walked through the rest"
-- "see exactly where each number came from"
-- "understand more and legally save more"
-- "catch mistakes before filing"
-- "keep your data encrypted and local-first"
+Each pack should declare:
 
-Do not lead with:
+- id
+- version
+- supported tax years
+- dependencies
+- forms and documents covered
+- tests and sample fixtures
 
-- "AI does your taxes"
-- "taxes are easy for everyone"
-- "we support everyone"
-- "we replace CPAs"
+Each form definition inside a pack should be able to describe:
 
-## Compliance And Risk
+- the source PDF file location
+- the fillable PDF field names
+- line-to-field mappings
+- instructions for what each field represents
+- links or references to official filing instructions
+- validations and eligibility rules
 
-Zero-knowledge storage is useful, but it does not eliminate legal or operational obligations.
+A pack can contain multiple forms, schedules, and supporting documents for one filing workflow.
 
-### Missing Risks We Must Plan For
+Pack trust levels should be explicit:
 
-- whether the product is treated as software only or tax preparation assistance
-- PTIN / preparer-role implications
-- ERO / transmitter requirements if e-file is added
-- consumer protection and refund-policy issues
-- record retention requirements
-- dispute handling when users rely on AI suggestions
-- incident response obligations even if stored data is encrypted
-- internal logging policy for model outputs and user confirmations
+- `private`: local only
+- `community`: shared but not officially maintained
+- `official`: reviewed and maintained in the main project
 
-### Required Product Safeguards
+## Storage Model
 
-- unsupported-return detection during onboarding
-- explicit confidence labels
-- user confirmation for critical extracted values
-- audit trail of edits and confirmations
-- clear product terms describing scope and limitations
-- escalation guidance when a real CPA is appropriate
+Store all sensitive data locally.
 
-### Operating Rule
+Recommended local assets:
 
-If the system is uncertain on a tax position, it should stop and route the user to clarification, not guess.
+- encrypted household profile data
+- encrypted SQLite database for normalized return data
+- document files stored in a local app workspace
+- generated PDFs in the same workspace
+- local configuration for AI provider settings
 
-## Architecture
+Recommended logical stores inside the workspace:
 
-### Local-First With Optional Encrypted Sync
+- people store
+- relationships and household store
+- business store
+- document store
+- return store by tax year
+- generated artifact store
 
-The architecture still makes sense:
+## App Versioning And Database Migrations
 
-- local data store on device
-- encrypted sync for convenience
-- no plaintext tax documents stored server-side
-- AI requests made from client or through tightly controlled proxy flows
+The desktop app must support upgrades from older local versions without silently losing user data.
 
-### Recommended Technical Shape
+Required rules:
 
-| Layer | Technology | Reason |
-|---|---|---|
-| App shell | Electron or web app with strong offline support | Local-first UX |
-| Local DB | SQLite | Portable and auditable |
-| Tax engine | TypeScript | Deterministic and testable |
-| Extraction | Vision/OCR API | Best-effort doc parsing |
-| Review engine | LLM + rule checks | Suggestions and audit |
-| Sync | Cloudflare R2/D1 or equivalent | Cheap encrypted sync |
-| Billing | Stripe | Standard |
+- every app release has an explicit schema/app version
+- database migrations are ordered and repeatable
+- upgrades run inside a controlled migration flow
+- the app creates a backup before migrating
+- if migration fails, the app restores the backup and does not continue startup on a half-migrated database
+- if rollback cannot be guaranteed automatically, the app should stop and preserve both the original backup and failure logs
+- app updates should keep the previous working app version available until the new version is proven healthy
 
-### Most Important Data Model Requirement
+Recommended migration model:
 
-Build a canonical intermediate schema for tax facts.
+- SQLite schema version table
+- forward migration files checked into source control
+- migration code tested against snapshots from older app versions
+- startup compatibility check before opening the workspace
+- backup file created before applying migrations
+- transaction-wrapped migrations where SQLite supports it
+- post-migration validation before the app marks the workspace healthy
 
-Every fact should include:
+Operational rule:
 
-- tax year
-- source type
-- source file reference
-- extracted value
-- normalized value
-- confidence
-- user confirmation status
-- notes / rationale
+- prefer refusing to open an incompatible workspace over risking corruption
+- prefer backing up too often over trying to be clever
+- do not auto-delete migration backups immediately
+- if a migration fails, the app should remain on the previous working version or stop and require the previous version to be reinstalled rather than continuing with uncertain state
 
-This is more important than fancy UI early on.
+## Upgrade Safety
 
-## Confidence And Provenance Model
+App upgrade and data migration should be treated as separate steps.
 
-This is a missing core feature and should be first-class in the plan.
+Required upgrade behavior:
 
-For each important value:
+- download or stage the new app version beside the current version
+- keep the previous app build available during upgrade
+- create workspace backups before any migration begins
+- run migrations and startup validation using the new version
+- only mark the new version active after migration and validation succeed
+- if upgrade fails, restore the workspace backup and relaunch the previous working app version when possible
 
-- where did it come from
-- was it extracted by OCR
-- was it computed by rules
-- was it inferred by AI
-- did the user confirm it
-- what downstream forms/lines depend on it
+Design rule:
 
-This enables:
+- no upgrade is complete until both the new app binary and the migrated workspace are healthy
 
-- trust
-- debugging
-- support efficiency
-- dispute handling
-- better product UX
+This is more important than aggressive auto-update behavior. Users must not lose access to their local tax records because an app update went bad.
 
-## Development Roadmap
+Recommended encryption model:
 
-### Phase 0: Prototype (Done)
+- user sets a workspace password
+- derive an encryption key locally
+- encrypt sensitive database fields and any locally cached secrets
 
-- [x] Federal and Oregon form mapping
-- [x] Deterministic Python calculations
-- [x] Verification suite with 100+ checks
-- [x] Bank statement parsing
-- [x] Real-world audit findings from one return
+Avoid promising security properties that are not implemented and audited. Start with "encrypted local workspace" only if the implementation is real and documented.
 
-### Phase 1: Guided Tax Prep MVP
+## MCP Direction
 
-- [ ] define supported-return matrix
-- [ ] define canonical tax fact schema
-- [ ] port core calculation logic to TypeScript
-- [ ] build document extraction pipeline
-- [ ] build provenance/confidence model
-- [ ] ingest source docs and optional bank statements
-- [ ] generate guided draft return flow from extracted facts
-- [ ] build confirmation/edit flow for important values
-- [ ] produce explanations plus inline issues and suggestions during prep
-- [ ] reject unsupported cases early
-- [ ] ship local-only or local-first beta
+The desktop app should expose local tax-prep capabilities through MCP so users can drive the same project from:
 
-### Phase 2: Prep Workflow Expansion
+- a CLI
+- an AI desktop assistant
+- an editor with MCP support
+- automation scripts
 
-- [ ] intake UI for supported return types
-- [ ] editable extracted data review screen
-- [ ] federal PDF generation
-- [ ] Oregon PDF generation
-- [ ] deterministic cross-form validation
-- [ ] payment flow
-- [ ] lightweight support tooling
+The MCP server should expose tools such as:
 
-### Phase 3: Bank Statement Intelligence
+- create or update a person profile
+- create or update a business profile
+- create return
+- import documents
+- list supported forms and jurisdictions
+- create a form pack scaffold
+- validate a form pack
+- install a local pack
+- list installed packs and trust levels
+- extract tax facts from a document
+- read and update return facts
+- inspect PDF field definitions
+- preview resolved values for mapped fields
+- map canonical facts to form fields
+- run validation
+- generate filled PDFs
+- explain a line item
+- list unresolved issues
 
-- [ ] CSV import
-- [ ] transaction categorization
-- [ ] deduction suggestion engine
-- [ ] business expense review for simple Schedule C users
-- [ ] explanation UI showing why a transaction was flagged
+The MCP layer should operate on the same local workspace as the desktop app rather than duplicating business logic.
 
-### Phase 4: Sync And Operations
+This should make it possible for a user to have their own AI generate a private form pack locally, test it through MCP, and optionally contribute it upstream later.
 
-- [ ] client-side encryption
-- [ ] optional encrypted sync
-- [ ] logging and audit trail policy
-- [ ] support workflow
-- [ ] legal docs and retention policy
+The important boundary is:
 
-### Phase 5: E-file
+- AI can help interpret fields and propose mappings
+- MCP resolves actual values from the local workspace
+- the deterministic engine and fill pipeline write the PDF fields
 
-- [ ] validate product stability and support burden first
-- [ ] partner transmitter integration
-- [ ] federal e-file flow
-- [ ] state e-file where realistic
-- [ ] operational runbooks for filing failures
+This keeps sensitive values local and makes mapping logic reusable and testable.
 
-## What Not To Build Yet
+## User Experience
 
-- multi-state support
-- QuickBooks/Xero integrations
-- Plaid
-- CPA marketplace
-- tax planning simulator
-- "AI agent" chat experience
-- broad small-business coverage
-- nationwide launch marketing
-- owning transmission infrastructure
+## MVP User Flow
 
-All of these may be good later. All of them are distractions now.
+1. User downloads the desktop app.
+2. User creates a local workspace and password.
+3. User enters or imports household identity information that can be reused across years.
+4. User selects tax year and jurisdiction pack(s).
+5. User adds their own AI provider key if they want AI assistance.
+6. User imports tax documents.
+7. System extracts draft facts and marks confidence/provenance.
+8. User confirms or edits facts.
+9. Deterministic engine computes the return and support boundary.
+10. Chat/help layer explains forms, missing items, and next steps.
+11. System fills PDFs and exports a local filing packet.
 
-## What Transfers From The Prototype
+## Initial Scope
 
-| Prototype Asset | Future Role |
-|---|---|
-| `verify_math.py` | Reference for deterministic test suite |
-| `fill_forms.py` | Federal form generation reference |
-| `fill_oregon.py` | Oregon module reference |
-| `fill_or_a.py` | Oregon deduction logic reference |
-| `fill_8812_8995.py` | Child credit / QBI reference |
-| `build_db.py` | Bank statement import reference |
-| `spending.db` schema | Early transaction model reference |
-| `README.md` docs | field mapping and project notes |
-| `AUDIT.md` | real-world error corpus and regression ideas |
+The initial release should optimize for one strong end-to-end path, but the architecture must already assume broader contribution.
 
-## Competitive Positioning
+Recommended first supported path:
 
-The clearest differentiated claim is:
+- one tax year
+- federal Form 1040 path
+- one state pack only
+- straightforward W-2 focused returns
+- deterministic PDF output
+- local document extraction with BYOK AI
 
-> We are not just tax filing software. We walk you through your taxes using your documents, show provenance for every major number, and flag likely mistakes before you file.
+The exact first state matters less than designing the engine so additional states can be added cleanly.
 
-That is a much more credible wedge than trying to out-TurboTax TurboTax on day one.
+## Governance And Sustainability
 
-## Naming
+## Project Position
 
-Keep the working name for now if it helps momentum, but the product likely wants a name that implies review, clarity, or evidence more than "fixing."
+This should be framed publicly as:
 
-Examples:
+- free and open source tax prep tooling
+- user-controlled and privacy-preserving
+- community-extensible
+- not legal or tax advice
+- not a substitute for a CPA in complex cases
 
-- TaxLens
-- TaxProof
-- ReturnCheck
-- OpenTax
-- FixTax
+## Funding
 
-Naming is not the blocker. Scope is.
+The product should remain free to use for preparation.
 
-## Summary
+Possible support mechanisms:
 
-The business works only if the first version is narrow, disciplined, and honest about what it supports.
+- donations
+- GitHub Sponsors
+- grants
+- fiscal sponsorship
+- future nonprofit formation
 
-The correct first bet is not:
+Do not make core prep depend on paid hosted credits.
 
-> AI tax prep for everyone
+If token resale or managed AI usage ever exists later, treat it as an optional convenience layer, not the business model that defines the project.
 
-The correct first bet is:
+## Entity Strategy
 
-> Guided tax prep for a narrow set of supported federal + Oregon returns, using your W-2s, 1099s, and other core documents, with deterministic math, explicit confidence, and source-backed explanations.
+Do not block the product on entity formation.
 
-If that works, expand carefully. If not, the support burden will destroy the economics long before AI cost does.
+Reasonable sequence:
+
+1. build the open source project
+2. attract contributors and validate real usage
+3. add donations/sponsorship
+4. evaluate nonprofit or fiscal sponsorship once there is real administrative need
+
+## Near-Term Build Order
+
+1. Inventory and extract reusable logic from `/home/jt/projects/2025Taxes`.
+2. Rewrite this repo around the local-first open source direction.
+3. Define the first migration-controlled workspace model around the proven existing logic.
+4. Split the architecture into core engine, desktop shell, forms, storage, and MCP surfaces.
+5. Define the pack/plugin contract for forms and jurisdictions.
+6. Build app versioning and migration infrastructure before storing meaningful user data.
+7. Ship one end-to-end desktop workflow for a narrow supported return.
+8. Add contributor docs, fixtures, and tests so other engineers can add form support safely.
+9. Expand federal forms and state packs incrementally.
+
+## Immediate Repo Priorities
+
+The next implementation work should produce:
+
+- a root README with the new mission and constraints
+- a migration plan from `/home/jt/projects/2025Taxes` into this repo
+- a desktop app scaffold
+- a shared core package for return/workspace models derived from existing working data
+- a first local storage layer
+- schema versioning and SQLite migration infrastructure
+- a first form-pack interface
+- a `PACKS.md` contract for private/community/official packs
+- a first MCP server interface
+- sample fixtures and regression tests for one supported return path

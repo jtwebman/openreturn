@@ -1,458 +1,317 @@
-# FixingTaxPrep - Canonical Tax Fact Schema
+# OpenReturn - Return Workspace Model
 
 ## Purpose
 
-Define the canonical intermediate representation for tax facts extracted from source documents, entered by the user, inferred by the system, or computed by deterministic tax logic.
+Define the target workspace-model direction for the local-first open source product.
 
-This schema is the backbone for:
+This is not meant to force a greenfield schema rewrite before implementation starts.
 
-- document extraction
-- guided prep and confirmation
-- provenance and explanations
-- deterministic calculations
-- issue detection
-- support and debugging
+The implementation should begin from the working code, files, and data structures in `/home/jt/projects/2025Taxes`, then evolve them into a cleaner shared workspace model over time.
+
+The workspace model should eventually describe the full local workspace needed by:
+
+- the desktop app
+- the deterministic engine
+- local storage
+- PDF generation
+- AI guidance
+- MCP tools
 
 ## Design Goals
 
-- every important value has traceability
-- extracted and computed values use the same fact model where possible
-- user edits do not destroy original extracted values
-- downstream calculations can explain exactly which facts they depend on
-- unsupported or uncertain cases are visible in the data, not hidden in UI state
+- one shared model across UI, engine, and MCP
+- local-first and serializable
+- provenance for every important value
+- deterministic and AI-assisted steps coexist without confusion
+- easy to extend with new forms, states, and document types
+- practical migration from the existing `2025Taxes` implementation
 
-## Core Concepts
+## Starting Point
 
-### Tax Return Context
+Use `/home/jt/projects/2025Taxes` as the implementation baseline for:
 
-A fact belongs to a return context. The return context defines:
+- tax data structures that already work
+- PDF form-filling flows
+- verification logic
+- document artifacts and fixtures
 
-- tax year
-- filing unit
-- jurisdiction
-- return id
+The goal is to normalize and harden these over time, not to freeze a final schema before migration work begins.
 
-### Fact
+## Top-Level Entities
 
-A fact is one normalized tax-relevant statement, such as:
+The workspace should include:
 
-- taxpayer first name
-- W-2 box 1 wages
-- total 1099-INT interest
-- mortgage interest paid
-- filing status
-- federal adjusted gross income
-- Oregon taxable income
+- workspace metadata
+- reusable people records
+- reusable business records
+- household relationship records
+- one or more returns
+- taxpayer/dependent entities
+- documents and extracted artifacts
+- facts and observations
+- issues and support-boundary signals
+- generated outputs
+- installed packs and capabilities
 
-### Observation
+## Workspace
 
-An observation is a source-specific piece of evidence for a fact. A fact may have one or many observations.
+A workspace is the local container stored on disk for one user or household.
+
+Suggested fields:
+
+- `workspace_id`
+- `created_at`
+- `updated_at`
+- `encryption_version`
+- `default_tax_year`
+- `installed_pack_ids`
+
+The workspace should be able to hold data across many years for the same household.
+
+## People Store
+
+The workspace should include reusable people records rather than copying identity data into each return.
 
 Examples:
 
-- OCR found W-2 box 1 = `72500.14`
-- user confirmed wages = `72500.14`
-- deterministic engine computed Form 1040 line 11 = `73124`
+- primary taxpayer
+- current spouse
+- former spouse
+- children
+- other dependents
 
-### Resolution
+Suggested fields:
 
-Resolution is the current chosen value for a fact after combining extraction, user confirmation, and deterministic rules.
+- `person_id`
+- `legal_name`
+- `preferred_name`
+- `date_of_birth`
+- `ssn_or_tin`
+- `email`
+- `phone`
+- `addresses`
+- `notes`
 
-## Required Entities
+The model should support multiple spouse relationships over time instead of assuming one permanent spouse record.
+
+## Relationship Store
+
+Household relationships should be explicit and time-aware.
+
+Examples:
+
+- married
+- divorced
+- parent_of
+- dependent_of
+
+Suggested fields:
+
+- `relationship_id`
+- `person_a_id`
+- `person_b_id`
+- `relationship_type`
+- `start_date`
+- `end_date`
+- `notes`
+
+## Business Store
+
+The workspace should support reusable business and organization records for current and future filing scenarios.
+
+Examples:
+
+- sole proprietorship
+- LLC
+- employer
+- payer
+- bank
+
+Suggested fields:
+
+- `business_id`
+- `legal_name`
+- `doing_business_as`
+- `ein`
+- `business_type`
+- `addresses`
+- `contact_methods`
+- `notes`
 
 ## Return Context
 
-```json
-{
-  "return_id": "ret_2025_0001",
-  "tax_year": 2025,
-  "jurisdictions": ["federal", "or"],
-  "filing_status": "single",
-  "residency_status": "or_full_year_resident"
-}
-```
+A return context identifies one tax return being prepared inside the workspace.
 
-Fields:
+Suggested fields:
 
-- `return_id`: stable internal id for the return
-- `tax_year`: one supported filing year
-- `jurisdictions`: initially `federal` and optional `or`
-- `filing_status`: normalized filing status
-- `residency_status`: normalized residency state classification
-
-## Tax Fact
-
-```json
-{
-  "fact_id": "fact_w2_1_box1_wages",
-  "return_id": "ret_2025_0001",
-  "category": "income",
-  "topic": "w2_box1_wages",
-  "label": "W-2 box 1 wages",
-  "value_type": "amount",
-  "unit": "usd",
-  "value": "72500.14",
-  "normalized_value": 72500.14,
-  "currency": "USD",
-  "status": "confirmed",
-  "source_strategy": "extracted_then_user_confirmed",
-  "confidence": 0.99,
-  "materiality": "high",
-  "jurisdiction": "federal",
-  "applies_to": {
-    "taxpayer_role": "primary",
-    "document_instance_id": "doc_w2_1"
-  },
-  "observations": [
-    "obs_w2_1_box1_ocr",
-    "obs_w2_1_box1_user_confirm"
-  ],
-  "derived_from_fact_ids": [],
-  "affects": [
-    {
-      "form": "1040",
-      "line": "1a"
-    }
-  ],
-  "explanation_key": "income.w2.box1",
-  "created_at": "2026-04-08T00:00:00Z",
-  "updated_at": "2026-04-08T00:00:00Z"
-}
-```
-
-Fields:
-
-- `fact_id`: stable unique id
-- `return_id`: owning return
-- `category`: broad grouping such as identity, filing, income, deduction, credit, state, computed, issue_signal
-- `topic`: normalized semantic name
-- `label`: user-facing short label
-- `value_type`: one of `string`, `boolean`, `integer`, `amount`, `date`, `enum`, `percent`, `json`
-- `unit`: optional unit such as `usd`
-- `value`: original canonical serialized value
-- `normalized_value`: typed value used by the engine
-- `currency`: required for monetary amounts
-- `status`: lifecycle state of the resolved fact
-- `source_strategy`: how this value was arrived at
-- `confidence`: current confidence in the resolved value from `0.0` to `1.0`
-- `materiality`: `high`, `medium`, or `low`
-- `jurisdiction`: `federal`, `or`, or `shared`
-- `applies_to`: identifies who or what this fact belongs to
-- `observations`: list of supporting observation ids
-- `derived_from_fact_ids`: upstream fact ids if computed or inferred
-- `affects`: downstream forms and lines
-- `explanation_key`: stable key for UI explanation copy
-- `created_at` and `updated_at`: audit timestamps
-
-## Observation
-
-```json
-{
-  "observation_id": "obs_w2_1_box1_ocr",
-  "fact_id": "fact_w2_1_box1_wages",
-  "kind": "document_extraction",
-  "source_type": "w2",
-  "source_file_id": "file_001",
-  "document_instance_id": "doc_w2_1",
-  "page": 1,
-  "field_path": "boxes.1",
-  "raw_value": "$72,500.14",
-  "normalized_value": 72500.14,
-  "confidence": 0.96,
-  "captured_at": "2026-04-08T00:00:00Z"
-}
-```
-
-Fields:
-
-- `observation_id`: stable unique id
-- `fact_id`: owning fact
-- `kind`: `document_extraction`, `user_input`, `user_edit`, `computed`, `inference`, `imported`
-- `source_type`: `w2`, `1099_int`, `1098`, `bank_statement`, `prior_year_return`, `system`, `user`
-- `source_file_id`: uploaded file id when applicable
-- `document_instance_id`: specific parsed document instance
-- `page`: source page when available
-- `field_path`: source-specific field reference
-- `raw_value`: literal observed value
-- `normalized_value`: typed normalized value
-- `confidence`: observation-specific confidence
-- `captured_at`: audit timestamp
-
-## Fact Status Enum
-
-Use these statuses for the resolved fact:
-
-- `extracted`: machine extracted, not yet user-confirmed
-- `confirmed`: user confirmed or system-confirmed with high confidence
-- `edited`: user changed the resolved value
-- `computed`: value comes from deterministic tax logic
-- `inferred`: model or heuristic suggestion, not yet confirmed
-- `conflicted`: competing observations or validations disagree
-- `rejected`: explicitly excluded from use
-- `unsupported`: fact reveals the return is out of scope
-- `missing`: expected fact not yet present
-
-## Source Strategy Enum
-
-Use these values to explain how a fact became its current value:
-
-- `user_entered`
-- `document_extracted`
-- `extracted_then_user_confirmed`
-- `extracted_then_user_edited`
-- `deterministically_computed`
-- `heuristically_inferred`
-- `merged_from_multiple_documents`
-
-## Applies-To Shape
-
-```json
-{
-  "taxpayer_role": "primary",
-  "dependent_id": null,
-  "document_instance_id": "doc_w2_1"
-}
-```
-
-Rules:
-
-- `taxpayer_role`: `primary`, `spouse`, `joint`, `household`, `dependent`
-- `dependent_id`: set only for dependent-specific facts
-- `document_instance_id`: set for document-bound facts
-
-## Affects Shape
-
-```json
-[
-  {
-    "jurisdiction": "federal",
-    "form": "1040",
-    "line": "1a"
-  },
-  {
-    "jurisdiction": "federal",
-    "form": "1040",
-    "line": "11"
-  }
-]
-```
-
-Use `affects` for explanation, debugging, and recalculation dependency tracing.
-
-## Fact Categories
-
-- `identity`
-- `filing`
-- `residency`
-- `income`
-- `deduction`
-- `credit`
-- `document`
-- `computed`
-- `issue_signal`
-- `support_boundary`
-
-## MVP Required Topics
-
-The first build slice should support at least these topics:
-
+- `return_id`
+- `tax_year`
+- `jurisdictions`
 - `filing_status`
 - `residency_status`
-- `taxpayer_first_name`
-- `taxpayer_last_name`
-- `taxpayer_ssn_last4`
-- `w2_employer_name`
-- `w2_box1_wages`
-- `w2_box2_federal_withholding`
-- `w2_box16_state_wages`
-- `w2_box17_state_withholding`
-- `1099_int_interest_income`
-- `1098_mortgage_interest`
-- `1098_property_tax`
-- `has_child_tax_credit_dependent`
-- `federal_total_income`
-- `federal_adjusted_gross_income`
-- `federal_standard_deduction`
-- `federal_itemized_deduction_total`
-- `federal_taxable_income`
-- `federal_total_tax`
-- `federal_total_payments`
-- `federal_refund_or_amount_owed`
-- `oregon_adjustments`
-- `oregon_taxable_income`
-- `oregon_total_tax`
-- `oregon_total_payments`
-- `oregon_refund_or_amount_owed`
+- `support_status`
+- `active_pack_ids`
 
-## Rules For Fact Creation
+## Tax Fact Model
 
-- Do not overwrite extracted observations when the user edits a value.
-- Create a new `user_edit` observation and update the resolved fact status to `edited`.
-- Computed facts must always point back to upstream fact ids through `derived_from_fact_ids`.
-- If extraction finds conflicting values for the same topic, mark the fact `conflicted`.
-- If a fact implies an unsupported return type, create a `support_boundary` fact with status `unsupported`.
+A fact is still the canonical normalized statement used by the engine.
 
-## Example Facts
+Examples:
 
-## Example 1: W-2 Wage Fact
+- taxpayer name
+- W-2 box 1 wages
+- filing status
+- federal adjusted gross income
+- state taxable income
+- unsupported scenario signal
 
-```json
-{
-  "fact_id": "fact_income_w2_1_box1",
-  "return_id": "ret_2025_0001",
-  "category": "income",
-  "topic": "w2_box1_wages",
-  "label": "W-2 wages",
-  "value_type": "amount",
-  "unit": "usd",
-  "value": "72500.14",
-  "normalized_value": 72500.14,
-  "currency": "USD",
-  "status": "confirmed",
-  "source_strategy": "extracted_then_user_confirmed",
-  "confidence": 0.99,
-  "materiality": "high",
-  "jurisdiction": "federal",
-  "applies_to": {
-    "taxpayer_role": "primary",
-    "document_instance_id": "doc_w2_1"
-  },
-  "observations": [
-    "obs_w2_1_box1_ocr",
-    "obs_w2_1_box1_user_confirm"
-  ],
-  "derived_from_fact_ids": [],
-  "affects": [
-    {
-      "jurisdiction": "federal",
-      "form": "1040",
-      "line": "1a"
-    }
-  ],
-  "explanation_key": "income.w2.box1"
-}
-```
+Each fact should include:
 
-## Example 2: 1099-INT Fact
+- stable id
+- return id
+- category
+- topic
+- label
+- typed value
+- normalized value
+- confidence
+- resolution status
+- provenance references
+- downstream effects
 
-```json
-{
-  "fact_id": "fact_income_1099int_1_interest",
-  "return_id": "ret_2025_0001",
-  "category": "income",
-  "topic": "1099_int_interest_income",
-  "label": "Interest income",
-  "value_type": "amount",
-  "unit": "usd",
-  "value": "624.11",
-  "normalized_value": 624.11,
-  "currency": "USD",
-  "status": "extracted",
-  "source_strategy": "document_extracted",
-  "confidence": 0.94,
-  "materiality": "medium",
-  "jurisdiction": "federal",
-  "applies_to": {
-    "taxpayer_role": "primary",
-    "document_instance_id": "doc_1099int_1"
-  },
-  "observations": [
-    "obs_1099int_1_interest_ocr"
-  ],
-  "derived_from_fact_ids": [],
-  "affects": [
-    {
-      "jurisdiction": "federal",
-      "form": "1040",
-      "line": "2b"
-    }
-  ],
-  "explanation_key": "income.1099_int.box1"
-}
-```
+## Observation Model
 
-## Example 3: Computed AGI Fact
+Observations are source-specific evidence for facts.
 
-```json
-{
-  "fact_id": "fact_federal_agi",
-  "return_id": "ret_2025_0001",
-  "category": "computed",
-  "topic": "federal_adjusted_gross_income",
-  "label": "Federal adjusted gross income",
-  "value_type": "amount",
-  "unit": "usd",
-  "value": "73124.25",
-  "normalized_value": 73124.25,
-  "currency": "USD",
-  "status": "computed",
-  "source_strategy": "deterministically_computed",
-  "confidence": 1.0,
-  "materiality": "high",
-  "jurisdiction": "federal",
-  "applies_to": {
-    "taxpayer_role": "joint"
-  },
-  "observations": [
-    "obs_compute_federal_agi_v1"
-  ],
-  "derived_from_fact_ids": [
-    "fact_income_w2_1_box1",
-    "fact_income_1099int_1_interest"
-  ],
-  "affects": [
-    {
-      "jurisdiction": "federal",
-      "form": "1040",
-      "line": "11"
-    }
-  ],
-  "explanation_key": "computed.federal.agi"
-}
-```
+Observation kinds should include:
 
-## Example 4: Unsupported Boundary Fact
+- document extraction
+- user input
+- user edit
+- computed result
+- inference
+- imported data
 
-```json
-{
-  "fact_id": "fact_boundary_has_1099b",
-  "return_id": "ret_2025_0001",
-  "category": "support_boundary",
-  "topic": "has_unsupported_1099b_income",
-  "label": "Unsupported investment sale income",
-  "value_type": "boolean",
-  "value": "true",
-  "normalized_value": true,
-  "status": "unsupported",
-  "source_strategy": "document_extracted",
-  "confidence": 0.98,
-  "materiality": "high",
-  "jurisdiction": "shared",
-  "applies_to": {
-    "taxpayer_role": "primary",
-    "document_instance_id": "doc_1099b_1"
-  },
-  "observations": [
-    "obs_1099b_presence"
-  ],
-  "derived_from_fact_ids": [],
-  "affects": [],
-  "explanation_key": "support.unsupported.1099b"
-}
-```
+Observations must preserve the original source even after the fact is edited or confirmed.
 
-## Storage Guidance
+## Document Model
 
-- Store facts and observations separately.
-- Treat observations as append-only audit records.
-- Treat the resolved fact as the current working value for the product.
-- Recompute computed facts when upstream facts change.
-- Keep explanation keys stable even if user-facing copy changes.
+The canonical model should explicitly represent documents, not only facts derived from them.
 
-## Implementation Guidance
+Suggested document fields:
 
-- Start with a TypeScript interface mirroring this document.
-- Keep enums narrow and explicit.
-- Resist adding document-specific special cases into the fact model itself.
-- Put document parsing detail in observations, not in the resolved fact.
-- Add new topics only when they map to deterministic logic or a real product need.
+- `document_id`
+- `return_id`
+- `document_type`
+- `source_entity_id`
+- `local_file_path`
+- `sha256`
+- `page_count`
+- `imported_at`
+- `parse_status`
+
+This is necessary for:
+
+- provenance
+- re-extraction
+- UI previews
+- MCP document operations
+
+## Issue Model
+
+The workspace should track unresolved issues separately from facts.
+
+Suggested issue types:
+
+- missing data
+- unsupported scenario
+- extraction conflict
+- validation failure
+- review recommendation
+
+Each issue should include:
+
+- severity
+- explanation
+- blocking status
+- linked facts or documents
+- suggested user action
+
+## Output Artifact Model
+
+Generated outputs should be tracked as first-class artifacts.
+
+Examples:
+
+- filled PDF
+- calculation report
+- export bundle
+- review summary
+
+Suggested fields:
+
+- `artifact_id`
+- `return_id`
+- `artifact_type`
+- `local_file_path`
+- `generated_at`
+- `source_fact_ids`
+
+## Pack Metadata
+
+The canonical workspace should remember which packs influenced a return.
+
+Suggested pack metadata:
+
+- `pack_id`
+- `version`
+- `kind`
+- `supported_tax_years`
+- `supported_forms`
+- `trust_level`
+
+## Form Definition Metadata
+
+The canonical model should support form-definition metadata used by packs.
+
+Each form definition should be able to describe:
+
+- `form_id`
+- `tax_year`
+- `jurisdiction`
+- `pdf_path`
+- `pdf_field_definitions`
+- `field_instructions_path`
+- `official_instruction_links`
+- `line_mappings`
+- `validation_rules`
+
+This allows a form pack to be both machine-fillable and understandable to contributors.
+
+This supports explainability and repeatability when rules evolve between releases.
+
+## Versioning And Migration Rule
+
+Because the desktop app stores long-lived local tax data, the workspace model must be versioned.
+
+Minimum requirements:
+
+- the workspace carries an explicit data/schema version
+- app startup checks version compatibility before opening the workspace
+- migrations are forward-only and checked into source control
+- the app creates a backup before applying migrations
+- failed migrations restore from backup or refuse startup without mutating the original data
+
+When in doubt, preserve data and block startup rather than attempt a risky repair.
+
+## Model Rule
+
+The workspace model should stay stable enough that:
+
+- desktop features can evolve independently from tax packs
+- MCP tools can operate without UI-only state
+- fixtures can be versioned and replayed in tests
+
+## Implementation Note
+
+The existing `TaxFact` and `Observation` model is still directionally right, but it should expand from the proven `2025Taxes` implementation into a broader workspace model instead of being treated as the entire system from day one.
